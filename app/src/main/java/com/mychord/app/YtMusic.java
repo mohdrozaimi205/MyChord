@@ -91,7 +91,8 @@ public class YtMusic {
         r.url = pick.getContent();
         String fmt = pick.getFormat() != null ? pick.getFormat().getName() : pick.getCodec();
         int k = kbps(pick);
-        r.label = (fmt == null ? "AUDIO" : fmt.toUpperCase()) + (k > 0 ? " • " + k + " kbps" : "");
+        String base = (fmt == null ? "AUDIO" : fmt.toUpperCase()) + (k > 0 ? " • " + k + " kbps" : "");
+        r.label = quality >= 3 ? base + " • Hi-Res ↑96kHz" : base;
         return r;
     }
 

@@ -74,8 +74,22 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
         sheet = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
         slop = ViewConfiguration.get(this).getScaledTouchSlop();
-        getWindow().setStatusBarColor(0xFF000000);
-        getWindow().setNavigationBarColor(0xFF000000);
+        // Tema Glass: latar liquid + status bar lutsinar
+        if (ThemeUtil.isGlass()) {
+            getWindow().setStatusBarColor(0x00000000);
+            getWindow().setNavigationBarColor(0xD0F0F4FF);
+            FrameLayout root = (FrameLayout) sheet;
+            GlassWaterView water = new GlassWaterView(this);
+            root.addView(water, 0, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT));
+            // Scrim gelap jadi separuh lutsinar supaya liquid nampak
+            View scrim = root.getChildAt(2); // scrim_player view
+            if (scrim != null) scrim.setAlpha(0.4f);
+        } else {
+            getWindow().setStatusBarColor(0xFF000000);
+            getWindow().setNavigationBarColor(0xFF000000);
+        }
         bg = findViewById(R.id.pBg);
         art = findViewById(R.id.pArt);
         title = findViewById(R.id.pTitle);
@@ -271,7 +285,7 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
         } catch (Exception ignored) { }
         final String key = metered ? "qData" : "qWifi";
         String[] opts = {getString(R.string.q_low) + "  •  ~50–70 kbps", getString(R.string.q_normal) + "  •  ~128 kbps",
-                getString(R.string.q_high) + "  •  ~160–256 kbps"};
+                getString(R.string.q_high) + "  •  ~160–256 kbps", "Lossless  •  Hi-Res ↑96 kHz"};
         int cur = Prefs.currentQuality();
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.q_chip) + " (" + getString(metered ? R.string.q_data : R.string.q_wifi) + ")")
@@ -279,6 +293,11 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
                     d.dismiss();
                     if (w == cur) return;
                     Prefs.putI(key, w);
+                    // Lossless: auto-aktifkan Hi-Fi Pure + Hi-Res upsample
+                    if (w >= 3) {
+                        Prefs.putB("hifiPure", true);
+                        if (HiFi.hiResProcessor != null) HiFi.hiResProcessor.setEnabled(true);
+                    }
                     Resolver.clear();
                     reloadCurrent();
                     Toast.makeText(this, getString(R.string.q_switched, opts[w].split("  •")[0]), Toast.LENGTH_SHORT).show();
@@ -455,6 +474,31 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
         lyricsOn = !lyricsOn;
         lyricsScroll.setVisibility(lyricsOn ? View.VISIBLE : View.GONE);
         art.setVisibility(lyricsOn ? View.INVISIBLE : View.VISIBLE);
+        // Tema Glass: frost background supaya lirik mudah dibaca
+        if (ThemeUtil.isGlass() && lyricsOn) {
+            android.graphics.drawable.GradientDrawable frost = new android.graphics.drawable.GradientDrawable();
+            frost.setColor(0xC0F0F4FF); // frosted glass putih kebiruan
+            frost.setCornerRadius(Ui.dp(this, 24));
+            lyricsScroll.setBackground(frost);
+            lyricsScroll.setPadding(Ui.dp(this, 16), Ui.dp(this, 16),
+                    Ui.dp(this, 16), Ui.dp(this, 16));
+            lyricsScroll.setClipToOutline(true);
+            lyricsScroll.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View v, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(PlayerActivity.this, 24));
+                }
+            });
+            // Blur belakang frost (Android 12+)
+            if (Build.VERSION.SDK_INT >= 31) {
+                lyricsScroll.setRenderEffect(RenderEffect.createBlurEffect(
+                        30f, 30f, Shader.TileMode.CLAMP));
+            }
+        } else if (ThemeUtil.isGlass()) {
+            lyricsScroll.setBackground(null);
+            lyricsScroll.setPadding(0, 0, 0, 0);
+            if (Build.VERSION.SDK_INT >= 31) lyricsScroll.setRenderEffect(null);
+        }
         if (lyricsOn) loadLyrics();
     }
 
@@ -490,7 +534,8 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
     private TextView lyricLine(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
-        tv.setTextColor(0xFFFFFFFF);
+        // Tema Glass: teks gelap atas frost; lain: teks putih atas gelap
+        tv.setTextColor(ThemeUtil.isGlass() ? 0xFF1C1C1E : 0xFFFFFFFF);
         tv.setTextSize(22);
         tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
         int p = Ui.dp(this, 8);
@@ -555,6 +600,8 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
             Ui.art(art, a);
             if (!a.isEmpty()) Glide.with(this).load(a).centerCrop().into(bg);
             else bg.setImageDrawable(null);
+            // Tema Glass: kurangkan bg supaya liquid nampak
+            bg.setAlpha(ThemeUtil.isGlass() ? 0.35f : 0.85f);
             if (lyricsOn) loadLyrics();
         }
         playBtn.setImageResource(c.isPlaying() ? R.drawable.ic_pause : R.drawable.ic_play);

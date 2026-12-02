@@ -30,6 +30,8 @@ public class HiFi {
     // Format keluar (ke AudioTrack)
     public static volatile int outEncoding = 0, outRate = 0;
     public static volatile boolean outOffload = false;
+    // Hi-Res upsampler
+    public static volatile HiResProcessor hiResProcessor = null;
 
     /** Mod Hi-Fi tulen: tiada EQ/kesan, laluan 32-bit float, kualiti tertinggi */
     public static boolean pureOn() { return Prefs.getB("hifiPure", false); }
@@ -228,17 +230,39 @@ public class HiFi {
         boolean ll = lossless(inMime);
         line(sb, ctx.getString(R.string.hf_source), src);
         line(sb, "Codec", codecName(inMime));
-        line(sb, ctx.getString(R.string.hf_quality), inMime == null ? "—"
-                : (ll ? ((inBits > 16 || inRate > 48000) ? "HI-RES LOSSLESS" : "LOSSLESS") : "LOSSY"));
+        boolean hiRes = hiResProcessor != null && hiResProcessor.isActive();
+        String qualLabel;
+        if (inMime == null) {
+            qualLabel = "—";
+        } else if (ll) {
+            qualLabel = (inBits > 16 || inRate > 48000) ? "HI-RES LOSSLESS" : "LOSSLESS";
+        } else if (hiRes) {
+            qualLabel = "HI-RES (UPSAMPLED)";
+        } else {
+            qualLabel = "LOSSY";
+        }
+        line(sb, ctx.getString(R.string.hf_quality), qualLabel);
         if (inBitrate > 0) line(sb, "Bitrate", (inBitrate / 1000) + " kbps");
         line(sb, ctx.getString(R.string.hf_rate), khz(inRate));
         if (inBits > 0) line(sb, ctx.getString(R.string.hf_bits), inBits + "-bit");
         if (inChannels > 0) line(sb, ctx.getString(R.string.hf_channels), inChannels == 1 ? "Mono" : inChannels == 2 ? "Stereo" : inChannels + " ch");
         sb.append('\n');
-        line(sb, ctx.getString(R.string.hf_output), outEnc(outEncoding) + (outRate > 0 ? " • " + khz(outRate) : "") + (outOffload ? " • offload" : ""));
+
+        // Output — tunjuk kadar upsample jika aktif
+        String outInfo = outEnc(outEncoding);
+        if (hiRes) {
+            int upRate = hiResProcessor.getOutputRate();
+            if (upRate > 0) outInfo += " • " + khz(upRate) + " ↑";
+        } else if (outRate > 0) {
+            outInfo += " • " + khz(outRate);
+        }
+        if (outOffload) outInfo += " • offload";
+        line(sb, ctx.getString(R.string.hf_output), outInfo);
         line(sb, ctx.getString(R.string.hf_device), outputDevice(ctx));
         line(sb, ctx.getString(R.string.hf_effects), pureOn() ? ctx.getString(R.string.hf_bypass) : ctx.getString(R.string.hf_active));
-        if (inMime != null && !ll && (src.equals("YouTube Music"))) {
+        if (hiRes) {
+            sb.append('\n').append("⚡ Hi-Res: Audio diupsample ke 96 kHz / 32-bit float untuk kualiti terbaik");
+        } else if (inMime != null && !ll && (src.equals("YouTube Music"))) {
             sb.append('\n').append(ctx.getString(R.string.hf_yt_note));
         }
         return sb.toString().trim();
