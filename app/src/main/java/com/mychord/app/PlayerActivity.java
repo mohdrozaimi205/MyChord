@@ -285,7 +285,7 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
         } catch (Exception ignored) { }
         final String key = metered ? "qData" : "qWifi";
         String[] opts = {getString(R.string.q_low) + "  •  ~50–70 kbps", getString(R.string.q_normal) + "  •  ~128 kbps",
-                getString(R.string.q_high) + "  •  ~160–256 kbps", "Lossless  •  Hi-Res ↑96 kHz"};
+                getString(R.string.q_high) + "  •  ~160–256 kbps", "Lossless  •  Hi-Fi Maks"};
         int cur = Prefs.currentQuality();
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.q_chip) + " (" + getString(metered ? R.string.q_data : R.string.q_wifi) + ")")
@@ -293,10 +293,9 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
                     d.dismiss();
                     if (w == cur) return;
                     Prefs.putI(key, w);
-                    // Lossless: auto-aktifkan Hi-Fi Pure + Hi-Res upsample
+                    // Lossless: auto-aktifkan Hi-Fi Pure
                     if (w >= 3) {
                         Prefs.putB("hifiPure", true);
-                        if (HiFi.hiResProcessor != null) HiFi.hiResProcessor.setEnabled(true);
                     }
                     Resolver.clear();
                     reloadCurrent();

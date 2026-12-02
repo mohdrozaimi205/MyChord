@@ -18,9 +18,7 @@ import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
-import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
@@ -110,29 +108,12 @@ public class PlaybackService extends MediaSessionService {
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build();
 
-        // Hi-Res: upsample ke 96 kHz apabila kualiti lossless dipilih
+        // Hi-Fi: laluan 32-bit float supaya audio tidak dipotong ke 16-bit
         boolean losslessMode = Prefs.currentQuality() >= 3;
-        HiResProcessor hiResProc = new HiResProcessor();
-        hiResProc.setEnabled(losslessMode);
-        HiFi.hiResProcessor = hiResProc;
-
-        // Hi-Fi: laluan 32-bit float supaya FLAC 24-bit tidak dipotong ke 16-bit
         boolean floatOutput = HiFi.pureOn() || losslessMode;
-        android.content.Context ctx = this;
         androidx.media3.exoplayer.DefaultRenderersFactory rf =
-                new androidx.media3.exoplayer.DefaultRenderersFactory(this) {
-                    @Override
-                    protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(
-                            android.content.Context context,
-                            boolean enableFloatOutput,
-                            boolean enableAudioTrackPlaybackParams) {
-                        return new DefaultAudioSink.Builder(context)
-                                .setEnableFloatOutput(floatOutput)
-                                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                                .setAudioProcessors(new AudioProcessor[]{hiResProc})
-                                .build();
-                    }
-                };
+                new androidx.media3.exoplayer.DefaultRenderersFactory(this)
+                        .setEnableAudioFloatOutput(floatOutput);
 
         player = new ExoPlayer.Builder(this, rf)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(resolving))
