@@ -477,11 +477,11 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
         // Tema Glass: frost background supaya lirik mudah dibaca
         if (ThemeUtil.isGlass() && lyricsOn) {
             android.graphics.drawable.GradientDrawable frost = new android.graphics.drawable.GradientDrawable();
-            frost.setColor(0xC0F0F4FF); // frosted glass putih kebiruan
+            frost.setColor(0xECF0F4FF); // frost putih kebiruan — opacity tinggi supaya teks jelas
             frost.setCornerRadius(Ui.dp(this, 24));
             lyricsScroll.setBackground(frost);
-            lyricsScroll.setPadding(Ui.dp(this, 16), Ui.dp(this, 16),
-                    Ui.dp(this, 16), Ui.dp(this, 16));
+            lyricsScroll.setPadding(Ui.dp(this, 20), Ui.dp(this, 20),
+                    Ui.dp(this, 20), Ui.dp(this, 20));
             lyricsScroll.setClipToOutline(true);
             lyricsScroll.setOutlineProvider(new android.view.ViewOutlineProvider() {
                 @Override
@@ -489,15 +489,10 @@ public class PlayerActivity extends BaseActivity implements Player.Listener {
                     o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dp(PlayerActivity.this, 24));
                 }
             });
-            // Blur belakang frost (Android 12+)
-            if (Build.VERSION.SDK_INT >= 31) {
-                lyricsScroll.setRenderEffect(RenderEffect.createBlurEffect(
-                        30f, 30f, Shader.TileMode.CLAMP));
-            }
+            // JANGAN guna RenderEffect blur di sini — ia akan blur teks lirik juga
         } else if (ThemeUtil.isGlass()) {
             lyricsScroll.setBackground(null);
             lyricsScroll.setPadding(0, 0, 0, 0);
-            if (Build.VERSION.SDK_INT >= 31) lyricsScroll.setRenderEffect(null);
         }
         if (lyricsOn) loadLyrics();
     }
